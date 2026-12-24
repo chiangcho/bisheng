@@ -1,8 +1,17 @@
-"""Stable request contracts for API-key workflow execution."""
+"""Stable contracts for API-key workflow listing and execution."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class OpenWorkflowListItem(BaseModel):
+    id: str
+    name: str
+    status: int
+    flow_type: Literal[10] = 10
+    description: str | None = None
 
 
 class OpenWorkflowInvokeRequest(BaseModel):

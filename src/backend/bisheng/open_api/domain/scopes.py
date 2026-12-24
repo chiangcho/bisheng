@@ -48,7 +48,10 @@ OPEN_API_SCOPES: tuple[OpenApiScope, ...] = (
     ),
     OpenApiScope(
         "workflow:read",
-        (("GET", f"{_V2}/flows/{{flow_id}}"),),
+        (
+            ("GET", f"{_V2}/workflow/list"),
+            ("GET", f"{_V2}/flows/{{flow_id}}"),
+        ),
         "app",
         "openApiManagement.scopes.workflow_read.label",
         "openApiManagement.scopes.workflow_read.desc",
