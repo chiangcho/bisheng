@@ -1169,6 +1169,17 @@ class PlatformAuthSettings(BaseModel):
         return self
 
 
+class KbSsoSettings(BaseModel):
+    """Knowledge-base embedding: single-use ticket lifetime and landing page."""
+
+    ticket_ttl_seconds: int = Field(default=60, ge=10, le=600)
+    # Path the browser reaches this backend's consume endpoint on. Deployments
+    # that mount the platform under a prefix (e.g. /bisheng) override this.
+    consume_path: str = "/api/v1/user/sso/consume"
+    # Landing page after redemption; keeps ``embed=1`` so the SPA trims its chrome.
+    redirect_path: str = "/filelib?embed=1"
+
+
 class ClientUsageTelemetryConf(BaseModel):
     enabled: bool = True
     start_date: date | None = None
@@ -1224,6 +1235,7 @@ class Settings(BaseModel):
     # table" — see ``bisheng.user.domain.services.jwt_secret``.
     jwt_secret: str = ""
     platform_auth: PlatformAuthSettings = Field(default_factory=PlatformAuthSettings)
+    kb_sso: KbSsoSettings = Field(default_factory=KbSsoSettings)
     gpts: dict = {}
     openai_conf: dict = {}
     minio_conf: dict = {}

@@ -70,7 +70,9 @@ const baseConfig = {
 
 const RedirectToExternalLink = () => {
   useEffect(() => {
-    const path = import.meta.env.DEV ? '/admin' : '/workspace/'
+    // Dev serves the SPA itself, so the admin route must keep the deployment
+    // prefix; production hands off to the separate client app at the origin root.
+    const path = import.meta.env.DEV ? `${__APP_ENV__.BASE_URL}/admin` : '/workspace/'
     window.location.href = window.location.origin + path;
   }, []);
 

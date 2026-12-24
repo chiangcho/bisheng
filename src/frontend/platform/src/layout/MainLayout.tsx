@@ -24,6 +24,8 @@ import { userContext } from "../contexts/userContext";
 import { logoutApi } from "../controllers/API/user";
 import { User } from "../types/api/user";
 import { getBrandAssetUrl } from "../utils/brand";
+import { useEmbedMode } from "../utils/embedMode";
+import { getWorkspaceClientUrl } from "../utils/workspaceUrl";
 import { HeaderMenu } from "./HeaderMenu";
 import { AdminSetupMenuItems, useAdminSetupBadges } from "./AdminSetupMenuItems";
 import { LicenseBanner } from "./LicenseBanner";
@@ -59,6 +61,8 @@ export default function MainLayout() {
     const { language, options, changLanguage, t } = useLanguage(user);
     const selectLabels = useSelectLabels();
     const languageOptions = Object.entries(options).map(([value, label]) => ({ value, label }));
+    // 宿主平台以 iframe 内嵌知识库时只保留内容区。
+    const embed = useEmbedMode();
 
     const handleLogout = () => {
         bsConfirm({
@@ -125,10 +129,10 @@ export default function MainLayout() {
     // NavLink matches on pathname only, so every link falling back to
     // /menu-pending?menu=<key> would light up together; disambiguate by `menu`.
     const location = useLocation();
-    const hasInsetPanel = INSET_PAGE_PATHS.has(location.pathname.replace(/\/$/, "")) ||
+    const hasInsetPanel = !embed && (INSET_PAGE_PATHS.has(location.pathname.replace(/\/$/, "")) ||
         matchPath("/filelib/:id", location.pathname) !== null ||
         matchPath("/filelib/:id/settings", location.pathname) !== null ||
-        matchPath("/log/chatlog/*", location.pathname) !== null;
+        matchPath("/log/chatlog/*", location.pathname) !== null);
     const pendingNavClass =
         (menuKey: string) =>
         ({ isActive }: { isActive: boolean }) => {
@@ -151,8 +155,9 @@ export default function MainLayout() {
     return (
         <div className="flex">
             <div className="bg-[#f8f8f8] dark:bg-background-main w-full h-screen flex flex-col">
-                {isGlobalSuper && <LicenseBanner />}
+                {!embed && isGlobalSuper && <LicenseBanner />}
                 {/* 1fr / auto / 1fr keeps the page tabs centered even though the logo and the right cluster differ in width */}
+                {!embed && (
                 <div className="grid h-[64px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-4 bg-[#f8f8f8] dark:bg-background-main relative z-[21]">
                     <div className="flex h-9">
                         <div className="inline-block">
@@ -222,7 +227,7 @@ export default function MainLayout() {
                                     <>
                                         {isGlobalSuper && <AdminSetupMenuItems badges={adminSetup.badges} />}
                                         {hasWorkbenchEntry && (
-                                            <DropdownItem icon={<GanttChartIcon />} onSelect={() => window.open("/workspace/")}>
+                                            <DropdownItem icon={<GanttChartIcon />} onSelect={() => window.open(getWorkspaceClientUrl("/"))}>
                                                 {t("menu.workspace")}
                                             </DropdownItem>
                                         )}
@@ -244,7 +249,9 @@ export default function MainLayout() {
                         </div>
                     </div>
                 </div>
+                )}
                 <div className="flex flex-1 min-h-0">
+                    {!embed && (
                     <div className="relative z-10 bg-[#f8f8f8] dark:bg-background-main h-full w-[184px] min-w-[184px] px-3  shadow-x1 flex justify-between text-center ">
                         <nav
                             className="w-full overflow-y-auto overflow-x-hidden [&_.navlink>svg]:text-text-2 [&_.navlink.active>svg]:text-inherit"
@@ -431,12 +438,13 @@ export default function MainLayout() {
                             </div>
                         )}
                     </div>
+                    )}
                     {/* Width comes from the flex row, not from 100vw: 100vw counts the
                     document scrollbar, so calc(100vw-184px) overshot the free space
                     by the scrollbar width and forced a horizontal document scrollbar
                     (which then cost vertical space and produced a second, outer scrollbar). */}
                     {/* Clip child backgrounds to the shared radius without creating a scroll container. */}
-                    <div className={`flex-1 min-w-0 bg-background-main-content rounded-lg${hasInsetPanel ? " mr-4 mb-4 overflow-clip" : ""}`}>
+                    <div className={`flex-1 min-w-0 bg-background-main-content${embed ? "" : " rounded-lg"}${hasInsetPanel ? " mr-4 mb-4 overflow-clip" : ""}`}>
                         <Suspense
                             fallback={
                                 <div className="flex items-center justify-center h-full">
@@ -450,7 +458,8 @@ export default function MainLayout() {
                 </div>
             </div>
 
-            {/* // mobile */}
+            {/* // mobile — 内嵌时宽度常小于 640px，遮罩会盖住整个 iframe 内容 */}
+            {!embed && (
             <div className="fixed w-full h-full top-0 left-0 bg-[rgba(0,0,0,0.4)] sm:hidden text-sm z-50">
                 <div className="w-10/12 bg-gray-50 mx-auto mt-[30%] rounded-xl px-4 py-10">
                     <p className=" text-sm text-center">{t("menu.forBestExperience")}</p>
@@ -468,6 +477,7 @@ export default function MainLayout() {
                     )}
                 </div>
             </div>
+            )}
         </div>
     );
 }

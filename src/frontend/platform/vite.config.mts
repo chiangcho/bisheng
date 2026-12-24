@@ -14,9 +14,9 @@ import svgr from "vite-plugin-svgr";
 // import { visualizer } from 'rollup-plugin-visualizer';
 
 /**
- * 开启子路由访问
- * 开启后一般外层网管匹配【custom】时直接透传转到内层网关
- * 内层网关访问 api或者前端静态资源需要去掉【custom】前缀
+ * 子路径部署前缀（`base` 与 router `basename` 都取自它）。
+ * 由 VITE_BASE_URL 提供，例如内嵌到宿主平台时设为 `/bisheng`；
+ * 留空即挂在站点根路径（默认）。
  */
 const app_env = { BASE_URL: '' } // /custom
 
@@ -172,6 +172,7 @@ export default defineConfig(({ command, mode }) => {
   // 必须从 .env.development.local 等文件加载；仅用 process.env 时配置阶段读不到 VITE_ 变量，会回落到 7860，
   // 导致 /api/department-limit/*（仅 Gateway 提供）打到 bisheng 出现 404。
   const env = loadFrontendEnv(mode, __dirname);
+  app_env.BASE_URL = (env.VITE_BASE_URL || '').replace(/\/+$/, '');
   const target = resolveApiTarget(env);
   // Gateway-owned `/api/license/*` (F037/F067 status). Must not fall through to
   // FastAPI. Override with VITE_GATEWAY_PROXY_TARGET when 115 is not the lab GW.
