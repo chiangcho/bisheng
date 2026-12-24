@@ -2,7 +2,7 @@ import time
 import uuid
 from uuid import UUID
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 from starlette.background import BackgroundTask
@@ -15,6 +15,7 @@ from bisheng.assistant.application.runtime import AssistantRuntimeApplication, I
 from bisheng.common.constants.enums.telemetry import ApplicationTypeEnum, BaseTelemetryTypeEnum
 from bisheng.common.errcode.http_error import ServerError
 from bisheng.common.errcode.workstation import DepartmentDailyChatConcurrentLimitError
+from bisheng.common.schemas.api import PageInfiniteCursorData, UnifiedResponseModel
 from bisheng.common.schemas.telemetry.event_data_schema import ApplicationAliveEventData
 from bisheng.common.services import telemetry_service
 from bisheng.core.logger import trace_id_var
@@ -22,12 +23,35 @@ from bisheng.department.domain.services.department_flow_service import Departmen
 from bisheng.open_api.domain.context import OpenApiExecutionSnapshot, get_current_open_api_principal
 from bisheng.open_api.domain.scopes import open_api_scope
 from bisheng.open_api.domain.services.session_subject_service import session_subject_from_principal
-from bisheng.open_endpoints.domain.schemas.workflow import OpenWorkflowInvokeRequest
+from bisheng.open_endpoints.domain.schemas.workflow import OpenWorkflowInvokeRequest, OpenWorkflowListItem
 from bisheng.open_endpoints.domain.utils import get_open_api_operator, get_open_api_operator_async
 from bisheng.permission.application.business_authorization import require_business_action
 from bisheng.workflow.domain.services.published_workflow_service import PublishedWorkflowService
 
 router = APIRouter(prefix="/workflow", tags=["OpenAPI", "Workflow"])
+
+
+@router.get("/list", response_model=UnifiedResponseModel[PageInfiniteCursorData[OpenWorkflowListItem]])
+@open_api_scope("workflow:read")
+async def list_workflows(
+    name: str | None = Query(default=None, max_length=100, description="Workflow name, fuzzy matching"),
+    tag_id: int | None = Query(default=None, description="Label ID"),
+    status: int | None = Query(default=None, ge=1, le=2, description="1: offline, 2: online"),
+    page_size: int = Query(default=100, ge=1, le=100, description="Items per page"),
+    cursor: str | None = Query(default=None, description="Opaque next_cursor from the previous response"),
+):
+    result = await WorkFlowService.get_all_flows_envelope(
+        user=await get_open_api_operator_async(),
+        name=name,
+        status=status,
+        tag_id=tag_id,
+        flow_type=10,
+        cursor=cursor,
+        page_size=page_size,
+        managed=False,
+        action="use",
+    )
+    return resp_200(data=result)
 
 
 @router.get("/{workflow_id}/files/{file_id}")
