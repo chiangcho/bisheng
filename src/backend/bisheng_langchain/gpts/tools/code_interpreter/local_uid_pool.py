@@ -14,7 +14,6 @@ reclaimed, while markers of other live workers on the same host are left alone.
 
 from __future__ import annotations
 
-import fcntl
 import os
 import shutil
 import stat
@@ -208,6 +207,8 @@ def _pool_lock(marker_dir: str):
     judged a marker stale would otherwise delete the run dir another process
     created right after re-claiming that uid.
     """
+    import fcntl
+
     fd = os.open(os.path.join(marker_dir, _LOCK_NAME), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
