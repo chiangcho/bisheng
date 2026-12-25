@@ -173,6 +173,8 @@ export default defineConfig(({ command, mode }) => {
   // 导致 /api/department-limit/*（仅 Gateway 提供）打到 bisheng 出现 404。
   const env = loadFrontendEnv(mode, __dirname);
   app_env.BASE_URL = (env.VITE_BASE_URL || '').replace(/\/+$/, '');
+  const portable = command === 'build' && !app_env.BASE_URL;
+  const htmlBase = portable ? '.' : app_env.BASE_URL;
   const target = resolveApiTarget(env);
   // Gateway-owned `/api/license/*` (F037/F067 status). Must not fall through to
   // FastAPI. Override with VITE_GATEWAY_PROXY_TARGET when 115 is not the lab GW.
@@ -238,7 +240,7 @@ export default defineConfig(({ command, mode }) => {
   });
 
   return {
-    base: app_env.BASE_URL || '/',
+    base: portable ? './' : app_env.BASE_URL || '/',
     // Strip all console.* / debugger from production bundles so no debug data
     // (API payloads, tokens, filenames) leaks to the browser console — same
     // policy as the client app's terser drop_console. Dev keeps them.
@@ -296,8 +298,9 @@ export default defineConfig(({ command, mode }) => {
           data: {
             // `command` is vite's own signal; process.env.NODE_ENV isn't reliably
             // set during the config phase.
-            aceScriptSrc: `<script src="${command === 'build' ? app_env.BASE_URL : ''}/node_modules/ace-builds/src-min-noconflict/ace.js" type="text/javascript"></script>`,
-            baseUrl: app_env.BASE_URL
+            aceScriptSrc: `<script src="${command === 'build' ? htmlBase : ''}/node_modules/ace-builds/src-min-noconflict/ace.js" type="text/javascript"></script>`,
+            baseUrl: htmlBase,
+            portable
           }
         }
       }),
@@ -333,7 +336,11 @@ export default defineConfig(({ command, mode }) => {
       ...frontendEnvDefinitions(env),
       // react-draggable reads this flag on every drag/resize start in the browser.
       'process.env.DRAGGABLE_DEBUG': 'false',
-      __APP_ENV__: JSON.stringify(app_env_define)
+      __APP_ENV__: JSON.stringify(app_env_define),
+      ...(portable && {
+        '__APP_ENV__.BASE_URL': 'window.__bsPrefix',
+        'import.meta.env.BASE_URL': 'window.__bsBase'
+      })
     },
     server: {
       host: '0.0.0.0',

@@ -1,4 +1,4 @@
-import { loginRedirectUrl } from '@bisheng/api-client';
+import { browserAuthEnvironment, loginRedirectUrl } from '@bisheng/api-client';
 import { knowledgeProcessingConflictVariant } from '@bisheng/knowledge/processing-conflicts';
 // @ts-strict-ignore
 import { BrowserAuthSession, withManagementTenant, requestHostAuthRenewal, isPlatformAuthPath, isAccessExpired, isDefinitiveAuthFailure, AuthSessionError, decodeErrorEnvelope, isApiError, isErrorEnvelope, normalizeApiError, resolveErrorMessageTemplate, hasIndependentScope } from '@bisheng/api-client';
@@ -21,10 +21,10 @@ export const requestInterceptor: {
 } = {};
 
 export const platformAuth = new BrowserAuthSession(async (method, path, data, headers) => {
-    const response = await customAxios.request({ method, url: path, baseURL: window.location.origin, data, headers,
+    const response = await customAxios.request({ method, url: path, baseURL: import.meta.env.BASE_URL, data, headers,
         platformAuthTransport: true, timeout: 15000, withCredentials: true, validateStatus: () => true });
     return response as unknown as {status: number; data: unknown};
-});
+}, browserAuthEnvironment(import.meta.env.BASE_URL.replace(/\/?$/, '/')));
 
 const SESSION_KICKED_CODE = 10604
 const SESSION_KICK_ACK_KEY = "bs:session-kicked-ack"

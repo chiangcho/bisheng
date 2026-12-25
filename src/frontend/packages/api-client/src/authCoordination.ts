@@ -83,7 +83,7 @@ export function requestHostAuthRenewal(): void {
   window.dispatchEvent(new Event('bisheng:host-auth-required'));
 }
 
-export function browserAuthEnvironment(): AuthEnvironment {
+export function browserAuthEnvironment(cookiePath = '/'): AuthEnvironment {
   const listeners = new Set<(event: AuthEvent) => void>();
   let channel: BroadcastChannel | null = null;
   try { if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(LOCK_NAME); }
@@ -108,7 +108,7 @@ export function browserAuthEnvironment(): AuthEnvironment {
     selectedSession: () => document.cookie.split('; ').find(cookie => cookie.startsWith('platform_session_hint='))?.split('=')[1] ?? null,
     selectSession: (session, cookieRetentionSeconds = 10454400) => {
       if (session && !/^[a-f0-9]{32}$/.test(session)) throw new Error('Invalid session selector');
-      document.cookie = `platform_session_hint=${session ?? ''}; Path=/; SameSite=Lax; Max-Age=${session ? cookieRetentionSeconds : 0}${location.protocol === 'https:' ? '; Secure' : ''}`;
+      document.cookie = `platform_session_hint=${session ?? ''}; Path=${cookiePath}; SameSite=Lax; Max-Age=${session ? cookieRetentionSeconds : 0}${location.protocol === 'https:' ? '; Secure' : ''}`;
     },
     clearLegacyAuth: () => {
       for (const key of ['ws_token', 'isLogin', 'UUR_INFO', 'bs:auth-state']) {

@@ -9,11 +9,13 @@ beforeEach(() => {
   vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() });
   vi.stubGlobal('navigator', { locks: { request: (_name: unknown, _options: unknown, callback: () => unknown) => callback() } });
 });
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const metadata = { session_id: 'a'.repeat(32), access_expires_at: '2030-01-01T00:00:00Z',
   refresh_expires_at: '2030-03-01T00:00:00Z', session_expires_at: '2030-03-01T00:00:00Z',
   refresh_mode: 'cookie' as const, delivery_state: 'BOUND' as const, csrf_token: 'csrf' };
-it('routes web login through the shared cookie API without tenant headers or raw credentials', async () => {
+it.each(['/', '/bisheng/', '/bisheng'])('routes web login under %s without tenant headers or raw credentials', async base => {
+  vi.stubEnv('BASE_URL', base);
+  const writeCookie = vi.spyOn(Document.prototype, 'cookie', 'set');
   const { default: request, platformAuth } = await import('./request');
   const calls: string[] = [];
   request.defaults.baseURL = '/custom/';
@@ -21,7 +23,7 @@ it('routes web login through the shared cookie API without tenant headers or raw
     calls.push(config.url || '');
     if (config.url?.includes('/auth/')) {
       expect(config.headers.has('X-Management-Tenant')).toBe(false);
-      expect(config.baseURL).toBe(window.location.origin);
+      expect(config.baseURL).toBe(base);
     }
     return { config, status: 200, statusText: 'OK', headers: {},
       data: { status_code: 200, data: config.url?.endsWith('/login') ? metadata : { user_id: 1 } } };
@@ -29,6 +31,7 @@ it('routes web login through the shared cookie API without tenant headers or raw
   localStorage.setItem('theme', 'dark');
   const { loginApi } = await import('./API/user');
   expect(await loginApi('person', 'encrypted')).toMatchObject({ user_id: 1 });
+  expect(writeCookie).toHaveBeenCalledWith(expect.stringContaining(base === '/' ? 'Path=/;' : 'Path=/bisheng/;'));
   expect(calls).toEqual(['/api/v1/auth/login', '/api/v1/user/info']);
   expect(localStorage.getItem('ws_token')).toBeNull();
   expect(localStorage.getItem('theme')).toBe('dark');

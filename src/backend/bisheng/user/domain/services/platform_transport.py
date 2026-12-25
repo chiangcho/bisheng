@@ -13,7 +13,9 @@ def selected_sid(connection):
         if not re.fullmatch(r"[a-f0-9]{32}", selector):
             raise PlatformAuthError("invalid_auth_request")
         return selector
-    sid = connection.cookies.get("platform_session_hint", "")
+    # Match document.cookie's first selector when nested and root paths coexist.
+    match = re.search(r"(?:^|;)\s*platform_session_hint=([^;]*)", connection.headers.get("cookie", ""))
+    sid = match.group(1) if match else connection.cookies.get("platform_session_hint", "")
     return sid if re.fullmatch(r"[a-f0-9]{32}", sid) else None
 
 

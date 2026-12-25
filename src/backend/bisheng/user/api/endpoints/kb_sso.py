@@ -20,7 +20,7 @@ from bisheng.core.cache.redis_manager import get_redis_client
 from bisheng.core.cache.serialization import RedisSerializationError, decode_redis_value
 from bisheng.open_api.domain.services.credential_validator import validate_bearer
 from bisheng.user.domain.services.platform_origin import public_origin
-from bisheng.user.domain.services.platform_transport import deliver
+from bisheng.user.domain.services.platform_transport import deliver, selected_sid
 from bisheng.user.platform_auth_runtime import platform_auth_service
 
 router = APIRouter(tags=["Knowledge base SSO"])
@@ -75,8 +75,29 @@ async def consume_ticket(request: Request, ticket: str = ""):
         # inside an iframe that would look like an unrelated SSO failure.
         raise PlatformAuthError("invalid_access_token")
 
-    data = await platform_auth_service().issue(int(payload["user_id"]), int(payload["tenant_id"]), "bisheng-web")
+    user_id, tenant_id = int(payload["user_id"]), int(payload["tenant_id"])
+    auth = platform_auth_service()
     response = RedirectResponse(kb_sso_settings().redirect_path, status_code=303)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    sid = selected_sid(request)
+    token = request.cookies.get(f"platform_access_{sid}") if sid else None
+    if token:
+        try:
+            current = await auth.inspect(token)
+        except PlatformAuthError as exc:
+            if exc.reason == "auth_service_unavailable":
+                raise
+        else:
+            if (
+                current["session_id"] == sid
+                and current["refresh_mode"] == "cookie"
+                and int(current["user"]["id"]) == user_id
+                and int(current["tenant"]["id"]) == tenant_id
+            ):
+                return response
+
+    data = await auth.issue(user_id, tenant_id, "bisheng-web")
     deliver(response, request, data)
     # The selector only names the session; auth still verifies the access cookie.
     response.set_cookie(
@@ -88,7 +109,6 @@ async def consume_ticket(request: Request, ticket: str = ""):
         httponly=False,
         samesite="lax",
     )
-    response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 

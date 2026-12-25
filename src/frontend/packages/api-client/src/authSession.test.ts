@@ -264,11 +264,13 @@ it.each([undefined, 10454400, 13046400])('writes the matching hint Max-Age for d
   vi.stubGlobal('document', { cookie: '' });
   vi.stubGlobal('location', { protocol: 'https:' });
   vi.stubGlobal('BroadcastChannel', undefined);
-  const environment = browserAuthEnvironment();
+  const environment = browserAuthEnvironment('/bisheng/');
   environment.selectSession('a'.repeat(32), retention);
+  expect(document.cookie).toContain('Path=/bisheng/;');
   expect(document.cookie).toContain(`Max-Age=${retention ?? 10454400}`);
   expect(document.cookie).toContain('; Secure');
   environment.selectSession(null, retention);
+  expect(document.cookie).toContain('Path=/bisheng/;');
   expect(document.cookie).toContain('Max-Age=0');
 });
 

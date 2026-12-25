@@ -7,5 +7,5 @@ export { referenceErrorMessage } from './referenceErrors';
 export { BrowserAuthSession, isPlatformAuthPath, isAccessExpired, isDefinitiveAuthFailure, authFailureCode } from './authSession';
 export { AuthSessionError } from './authTypes';
 export type { AuthSessionMetadata, AuthTransport, AuthEnvironment, AuthEvent, PlatformLoginInput } from './authTypes';
-export { requestHostAuthRenewal } from './authCoordination';
+export { browserAuthEnvironment, requestHostAuthRenewal } from './authCoordination';
 export { loginRedirectUrl, readLoginReturn, rememberLoginReturn, clearLoginReturn } from './loginReturn';
