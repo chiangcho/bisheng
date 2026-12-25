@@ -12,10 +12,12 @@ pnpm --dir src/frontend install --frozen-lockfile
 日常使用
 
 ```powershell
-.\scripts\local-dev.ps1 check    # 备用端口检查，不停容器
-.\scripts\local-dev.ps1          # 前台运行，Ctrl+C 退出并恢复原来运行的容器
-.\scripts\local-dev.ps1 restore  # 异常退出后手动启动两个容器
+.\scripts\local-dev.ps1 check    # 备用端口启动本地服务，检查完成后自动退出，不停容器
+.\scripts\local-dev.ps1          # 停止前后端容器，前台运行本地服务，Ctrl+C 退出，不恢复容器
+.\scripts\local-dev.ps1 restore  # 启动前后端两个容器
 ```
+
+普通启动仅停止正在运行的 `bisheng-backend` 和 `bisheng-frontend` 容器，其他依赖容器保持运行。正常退出或异常退出均不自动恢复容器；需要切回 Docker 部署时，执行 `restore`。检查模式下出现 `OK` 后终止本地服务进程属于正常行为。
 
 管理端 http://127.0.0.1:3001/ ，用户端 http://127.0.0.1:4001/workspace/ ，API http://127.0.0.1:7860/health 。检查模式依次使用 13001、14001、17860。
 

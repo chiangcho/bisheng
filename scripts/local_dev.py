@@ -89,8 +89,6 @@ def run(check, folder):
             if p.poll() is None:
                 subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], check=False)
                 p.wait(timeout=10)
-        if running and not check:
-            subprocess.run(["docker", "start", *running], check=True)
 
 
 if __name__ == "__main__":
