@@ -20,6 +20,10 @@ TENANT_CHECK_EXEMPT_PATHS = (
     "/api/v1/user/login",
     "/api/v1/user/regist",
     "/api/v1/user/sso",
+    # Knowledge-base embedding: the ticket endpoint authenticates a service
+    # account (no browser JWT), the consume endpoint authenticates its ticket.
+    "/api/v1/internal/kb-sso/",
+    "/api/v1/user/sso/consume",
     "/api/v1/user/ldap",
     "/api/v1/user/public_key",
     # A stale login token must not block the captcha request with 19103.

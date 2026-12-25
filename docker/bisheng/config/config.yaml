@@ -32,6 +32,20 @@ platform_auth:
   allowed_browser_origins:
     - "http://localhost:3001"
     - "http://127.0.0.1:3001"
+  # 知识库被宿主平台以 iframe 内嵌时，浏览器看到的是宿主平台的 origin，
+  # 必须把宿主平台对外地址填进 public_origin（或 allowed_browser_origins），
+  # 否则 cookie 的 secure 判定和 origin 校验会失败。
+  # public_origin: "https://aemp.example.com"
+
+# 知识库内嵌登录（宿主平台 iframe 打开 /filelib 时用一次性 ticket 换取会话）。
+# ticket 由宿主平台用服务账号 key 调用 /api/v1/internal/kb-sso/ticket 获取，
+# 浏览器只用 ticket 调 /api/v1/user/sso/consume，不接触服务账号凭证。
+# kb_sso:
+#   ticket_ttl_seconds: 60
+#   # 浏览器实际访问核销接口的路径；部署在 /bisheng 前缀下时改成 /bisheng/api/v1/user/sso/consume
+#   consume_path: "/api/v1/user/sso/consume"
+#   # 核销后落地页；部署在 /bisheng 前缀下时改成 /bisheng/filelib?embed=1
+#   redirect_path: "/filelib?embed=1"
 
 # 客户端使用分析埋点默认开启，与审计开关独立；需要关闭时显式配置：
 # client_usage_telemetry:

@@ -97,6 +97,7 @@ from bisheng.share_link.api.router import router as share_link_router
 from bisheng.sso_sync.api.router import router as sso_sync_router
 from bisheng.telemetry_search.api.router import router as telemetry_search_router
 from bisheng.tenant.api.router import router as tenant_router
+from bisheng.user.api.endpoints.kb_sso import router as kb_sso_router
 from bisheng.user.api.endpoints.platform_auth import router as platform_auth_router
 from bisheng.user.application.activity_policy import declare_platform_activity
 from bisheng.user_group.api.router import router as user_group_router
@@ -219,6 +220,9 @@ router.include_router(role_router, request_scope=S.TENANT)
 router.include_router(org_sync_router, request_scope=S.PLATFORM)
 router.include_router(sso_sync_router, request_scope=S.CREDENTIAL)
 router.include_router(platform_auth_router, request_scope=S.CREDENTIAL)
+# Embedded knowledge-base SSO: each endpoint declares its own scope — the ticket
+# endpoint is credential-owned, the browser consume endpoint is ticket-owned.
+router.include_router(kb_sso_router)
 router.include_router(oauth2_public_router, request_scope=S.PUBLIC)
 router.include_router(oauth2_consent_router, request_scope=S.IDENTITY)
 router.include_router(oauth2_admin_router, request_scope=S.PLATFORM)
