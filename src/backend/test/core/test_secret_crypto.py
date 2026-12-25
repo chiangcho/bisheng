@@ -1,6 +1,7 @@
 """Deployment keyring contract and public historical-key rejection."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -51,9 +52,19 @@ def test_public_historical_primary_is_migration_only(tmp_path):
     assert ring.decrypt(Fernet(public).encrypt(b"old credential")) == "old credential"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows uses ACLs instead of POSIX mode bits")
 @pytest.mark.parametrize("mode", [0o644, 0o620, 0o666])
 def test_unsafe_permissions_rejected(tmp_path, mode):
     path = ring_file(tmp_path, [Fernet.generate_key()])
     path.chmod(mode)
+    with pytest.raises(CredentialConfigurationError, match="unsafe"):
+        load_keyring(path)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows ACL")
+def test_windows_rejects_everyone_read(tmp_path):
+    path = ring_file(tmp_path, [Fernet.generate_key()])
+    load_keyring(path)
+    subprocess.run(["icacls", str(path), "/grant", "*S-1-1-0:R"], check=True)
     with pytest.raises(CredentialConfigurationError, match="unsafe"):
         load_keyring(path)

@@ -121,6 +121,29 @@ def _legacy_keyring() -> KeyRing:
     return KeyRing(cipher, MultiFernet([cipher]))
 
 
+def _windows_private_file(descriptor: int) -> bool:
+    """Check the opened handle. Windows st_mode does not represent access control."""
+    import msvcrt
+    import win32api
+    import win32security as security
+
+    info = security.GetSecurityInfo(
+        msvcrt.get_osfhandle(descriptor), security.SE_FILE_OBJECT,
+        security.OWNER_SECURITY_INFORMATION | security.DACL_SECURITY_INFORMATION,
+    )
+    token = security.OpenProcessToken(win32api.GetCurrentProcess(), security.TOKEN_QUERY)
+    user = security.GetTokenInformation(token, security.TokenUser)[0]
+    acl = info.GetSecurityDescriptorDacl()
+    if info.GetSecurityDescriptorOwner() != user or acl is None:
+        return False
+    allowed = {security.ConvertSidToStringSid(user), "S-1-5-18", "S-1-5-32-544", "S-1-3-4"}
+    for index in range(acl.GetAceCount()):
+        ace = acl.GetAce(index)
+        if ace[0][0] != security.ACCESS_ALLOWED_ACE_TYPE or security.ConvertSidToStringSid(ace[2]) not in allowed:
+            return False
+    return True
+
+
 def load_keyring(path: str | Path) -> KeyRing:
     """Read an explicit keyring, including symlink-based Kubernetes volumes.
 
@@ -134,12 +157,15 @@ def load_keyring(path: str | Path) -> KeyRing:
     try:
         # Nonblocking open lets us reject FIFO/device paths before a read can
         # hang runtime initialization. Follow symlinks for Kubernetes volumes.
-        descriptor = os.open(source, os.O_RDONLY | os.O_NONBLOCK)
+        descriptor = os.open(source, os.O_RDONLY | (os.O_BINARY if os.name == "nt" else os.O_NONBLOCK))
         with os.fdopen(descriptor, "rb") as stream:
             metadata = os.fstat(stream.fileno())
             if not stat.S_ISREG(metadata.st_mode):
                 raise CredentialConfigurationError(f"{_KEY_FILE_ENV}: regular file required")
-            if stat.S_IMODE(metadata.st_mode) & 0o027:
+            if os.name == "nt":
+                if not _windows_private_file(descriptor):
+                    raise CredentialConfigurationError(f"{_KEY_FILE_ENV}: unsafe file permissions")
+            elif stat.S_IMODE(metadata.st_mode) & 0o027:
                 raise CredentialConfigurationError(f"{_KEY_FILE_ENV}: unsafe file permissions")
             content = stream.read(_MAX_KEYRING_BYTES + 1)
     except OSError:
