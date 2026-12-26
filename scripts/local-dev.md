@@ -23,7 +23,7 @@ pnpm --dir src/frontend install --frozen-lockfile
 
 脚本设置 `BISHENG_DEV_EMBED=1`，管理端可同时从根路径和 AEMP 的 `/bisheng/` 入口访问。AEMP 转发 HTTP 和 WebSocket 到 3001 时去掉 `/bisheng`，与 Docker 部署一致。请留空 `VITE_BASE_URL`，显式设置会优先使用固定前缀。检查模式还会模拟去掉前缀后的页面和脚本请求。
 
-脚本读取本机 bisheng-backend 的挂载文件和环境变量。要求 MySQL、Redis、Milvus、Elasticsearch、OpenFGA、MinIO 分别映射到 13306、6379、19530、9200、8080、9100。检查和开发都使用现有数据库与队列，写入会保留。只在可信开发环境运行。
+脚本读取本机 bisheng-backend 的挂载文件和环境变量。要求 MySQL、Redis、Milvus、Elasticsearch、OpenFGA、MinIO 分别映射到 13306、6379、19530、9200、18082、9100。检查和开发都使用现有数据库与队列，写入会保留。只在可信开发环境运行。
 
 Worker 仍执行镜像代码。依赖容器内网的代码沙箱和 Runtime Manager 需要另行配置。切换前先结束正在使用前后端的会话。
 

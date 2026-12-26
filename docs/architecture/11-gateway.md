@@ -482,7 +482,7 @@ git clone https://github.com/dataelement/bisheng-gateway.git
 cd bisheng-gateway
 mvn clean package -DskipTests
 
-# 3. 启动（端口 8180，避免与 OpenFGA 8080 冲突）
+# 3. 启动（端口 8180）
 java -jar target/gateway-0.0.1-SNAPSHOT.jar \
   --spring.profiles.active=dev \
   --server.port=8180

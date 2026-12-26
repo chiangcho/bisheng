@@ -86,7 +86,7 @@ async def _create_store(http: httpx.AsyncClient) -> str:
 @pytest.fixture
 async def openfga_runtime():
     metadata = _runtime_metadata()
-    api_url = os.environ.get("F048_OPENFGA_API_URL", "http://127.0.0.1:8080")
+    api_url = os.environ.get("F048_OPENFGA_API_URL", "http://127.0.0.1:18082")
     async with httpx.AsyncClient(
         base_url=api_url.rstrip("/"),
         timeout=httpx.Timeout(30),

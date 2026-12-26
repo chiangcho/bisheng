@@ -3665,7 +3665,7 @@
         "凭据包 openfga.env / openfga.yaml"
       ],
       "method": "API",
-      "steps": "1) 宿主 curl -s http://127.0.0.1:8080/healthz → {\"status\":\"SERVING\"}；2) curl -s http://127.0.0.1:8080/stores → stores[] 中存在 name=bisheng，记下 id；3) curl -s http://127.0.0.1:8080/stores/<id>/authorization-models → authorization_models 数组非空；4) docker inspect bisheng-openfga-migrate -f '{{.State.ExitCode}}' == 0。",
+      "steps": "1) 宿主 curl -s http://127.0.0.1:18082/healthz → {\"status\":\"SERVING\"}；2) curl -s http://127.0.0.1:18082/stores → stores[] 中存在 name=bisheng，记下 id；3) curl -s http://127.0.0.1:18082/stores/<id>/authorization-models → authorization_models 数组非空；4) docker inspect bisheng-openfga-migrate -f '{{.State.ExitCode}}' == 0。",
       "expected": "SERVING；store bisheng 存在；至少 1 个授权模型",
       "symptom": "openfga 官方镜像无 healthcheck，compose 只显示 running；backend 启动卡在权限运行时初始化或日志 'OpenFGA bootstrap timed out'；生产环境(environment=prod)模型不匹配时直接启动失败；所有资源列表报 25021 Authorization service unavailable",
       "evidence": "docker/docker-compose.yml:147-199(openfga-migrate/openfga，无 healthcheck)；src/backend/bisheng/core/openfga/manager.py:64-150(发现/引导 Store 与模型，Redis 锁 openfga:bootstrap:<store>)；src/backend/bisheng/core/config/openfga.py:6-31",

@@ -3,7 +3,7 @@ E2E tests for F007: Resource Permission UI
 
 Prerequisites:
 - Backend running on localhost:7860 (or E2E_API_BASE env var)
-- OpenFGA running on localhost:8080
+- OpenFGA running on localhost:18082
 - Default admin account: admin/<E2E_ADMIN_PASSWORD> (default: Bisheng@top1)
 - At least one normal user (user_id=2)
 

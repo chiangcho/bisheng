@@ -3,7 +3,7 @@ E2E tests for F004: ReBAC Permission Engine Core
 
 Prerequisites:
 - Backend running on localhost:7860 (or E2E_API_BASE env var)
-- OpenFGA running on localhost:8080
+- OpenFGA running on localhost:18082
 - Default admin account: admin/Bisheng@top1 (or E2E_ADMIN_PASSWORD env var)
 - Default tenant (id=1)
 

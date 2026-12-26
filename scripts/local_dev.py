@@ -25,7 +25,7 @@ def backend_env(container, folder):
     for old, new in {
         "@mysql:3306/": "@127.0.0.1:13306/",
         "@redis:6379/": "@127.0.0.1:6379/",
-        "http://openfga:8080": "http://127.0.0.1:8080",
+        "http://openfga:8080": "http://127.0.0.1:18082",
         "host: milvus": "host: 127.0.0.1",
         "http://elasticsearch:9200": "http://127.0.0.1:9200",
     }.items():
