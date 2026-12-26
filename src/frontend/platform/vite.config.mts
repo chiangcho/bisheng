@@ -173,7 +173,9 @@ export default defineConfig(({ command, mode }) => {
   // 导致 /api/department-limit/*（仅 Gateway 提供）打到 bisheng 出现 404。
   const env = loadFrontendEnv(mode, __dirname);
   app_env.BASE_URL = (env.VITE_BASE_URL || '').replace(/\/+$/, '');
-  const portable = command === 'build' && !app_env.BASE_URL;
+  const embedDev = command === 'serve' && !app_env.BASE_URL && env.BISHENG_DEV_EMBED === '1';
+  const portable = (command === 'build' && !app_env.BASE_URL) || embedDev;
+  if (embedDev) app_env.BASE_URL = '/bisheng';
   const htmlBase = portable ? '.' : app_env.BASE_URL;
   const target = resolveApiTarget(env);
   // Gateway-owned `/api/license/*` (F037/F067 status). Must not fall through to
@@ -240,7 +242,7 @@ export default defineConfig(({ command, mode }) => {
   });
 
   return {
-    base: portable ? './' : app_env.BASE_URL || '/',
+    base: embedDev ? '/bisheng/' : portable ? './' : app_env.BASE_URL || '/',
     // Strip all console.* / debugger from production bundles so no debug data
     // (API payloads, tokens, filenames) leaks to the browser console — same
     // policy as the client app's terser drop_console. Dev keeps them.
@@ -287,6 +289,24 @@ export default defineConfig(({ command, mode }) => {
       }
     },
     plugins: [
+      // AEMP strips /bisheng before forwarding. Keep Vite module URLs namespaced
+      // while the portable HTML selects the router and API base in the browser.
+      embedDev && {
+        name: 'platform-embed-dev',
+        enforce: 'pre',
+        configureServer(server) {
+          const restoreBase = (req: { url?: string }) => {
+            if (req.url?.startsWith('/') && !req.url.startsWith(server.config.base)) {
+              req.url = server.config.base + req.url.slice(1);
+            }
+          };
+          server.httpServer?.prependListener('upgrade', restoreBase);
+          server.middlewares.use((req, _res, next) => {
+            restoreBase(req);
+            next();
+          });
+        },
+      },
       browserObjectProxy(fileServiceTarget, target, app_env.BASE_URL),
       legacyImageProxy(fileServiceTarget, app_env.BASE_URL, env.DEV_LEGACY_IMAGE_BUCKET),
       dshContentSafetyStyles(),
@@ -299,6 +319,8 @@ export default defineConfig(({ command, mode }) => {
             // `command` is vite's own signal; process.env.NODE_ENV isn't reliably
             // set during the config phase.
             aceScriptSrc: `<script src="${command === 'build' ? htmlBase : ''}/node_modules/ace-builds/src-min-noconflict/ace.js" type="text/javascript"></script>`,
+            // Vite adds the dev base to HTML src/href attributes, but not inline fetch URLs.
+            assetBase: command === 'build' ? htmlBase : '',
             baseUrl: htmlBase,
             portable
           }

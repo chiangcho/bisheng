@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/src/components/bs-icons/loading/brandSpinner.css" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="<%- baseUrl %>/assets/bisheng/favicon.ico" />
+    <link rel="icon" href="<%- assetBase %>/assets/bisheng/favicon.ico" />
     <script>
         // Polyfill Object.hasOwn (ES2022) — must run before any other script.
         if (!Object.hasOwn) {
@@ -24,8 +24,8 @@
             };
         }
     </script>
-    <script src="<%- baseUrl %>/assets/bisheng/config.js?v=<%= Date.now() %>"></script>
-    <script src="<%- baseUrl %>/assets/bisheng/brand-runtime.js?v=<%= Date.now() %>"></script>
+    <script src="<%- assetBase %>/assets/bisheng/config.js?v=<%= Date.now() %>"></script>
+    <script src="<%- assetBase %>/assets/bisheng/brand-runtime.js?v=<%= Date.now() %>"></script>
     <%- aceScriptSrc %>
         <title>BISHENG</title>
         <!-- window.APP_CONFIG.baseUrl -->

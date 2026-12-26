@@ -43,12 +43,42 @@ def backend_env(container, folder):
     return {**os.environ, **env}
 
 
+def wait_ready(url, processes, deadline):
+    while time.monotonic() < deadline:
+        if any(p.poll() is not None for p in processes):
+            raise RuntimeError("A development server exited")
+        try:
+            with urlopen(url, timeout=3) as response:
+                if url.endswith("/health") and json.load(response) != {"status": "OK"}:
+                    raise RuntimeError(f"Unexpected health response from {url}")
+                if response.status == 200:
+                    print("OK", response.url, flush=True)
+                    return response.url
+        except (URLError, TimeoutError, ConnectionError):
+            pass
+        time.sleep(1)
+    raise TimeoutError(url)
+
+
+def check_embed(home):
+    # Simulate AEMP stripping /bisheng before forwarding HTML and module requests.
+    with urlopen(home + "filelib?embed=1", timeout=10) as response:
+        html = response.read().decode()
+    for path in ("@vite/client", "src/brandEntry.ts", "assets/bisheng/brand-runtime.js"):
+        if f'src="/bisheng/{path}' not in html:
+            raise RuntimeError(f"Missing embedded script: {path}")
+        with urlopen(home + path, timeout=10) as response:
+            if "javascript" not in response.headers.get_content_type():
+                raise RuntimeError(f"Expected JavaScript from {response.url}")
+    print("OK /bisheng/filelib?embed=1", flush=True)
+
+
 def run(check, folder):
     containers = json.loads(subprocess.check_output(["docker", "inspect", *APPS]))
     running = [c["Name"].lstrip("/") for c in containers if c["State"]["Running"]]
     env = backend_env(containers[0], folder)
     api, platform, client = (17860, 13001, 14001) if check else (7860, 3001, 4001)
-    ui = dict(os.environ, VITE_API_PROXY_TARGET=f"http://{HOST}:{api}",
+    ui = dict(os.environ, BISHENG_DEV_EMBED="1", VITE_API_PROXY_TARGET=f"http://{HOST}:{api}",
               VITE_MINIO_PROXY_TARGET=f"http://{HOST}:9100",
               VITE_WORKSPACE_PROXY_TARGET=f"http://{HOST}:{client}")
     processes = []
@@ -56,31 +86,24 @@ def run(check, folder):
         if running and not check:
             subprocess.run(["docker", "stop", *running], check=True)
         cmd = [sys.executable, "-m", "uvicorn", "bisheng.main:app", "--host", HOST, "--port", str(api)]
-        cmd.extend(["--reload", "--reload-dir", "bisheng", "--reload-dir", "bisheng_langchain"])
+        if not check:
+            cmd.extend(["--reload", "--reload-dir", "bisheng", "--reload-dir", "bisheng_langchain"])
         processes.append(subprocess.Popen(cmd, cwd=SRC / "backend", env=env))
+        deadline = time.monotonic() + 360
+        wait_ready(f"http://{HOST}:{api}/health", processes, deadline)
         for app, port in [("platform", platform), ("client", client)]:
             processes.append(subprocess.Popen(
                 ["node", "node_modules/vite/bin/vite.js", "--host", HOST, "--strictPort", "--port", str(port)],
                 cwd=SRC / "frontend" / app, env=ui))
-        pending = [f"http://{HOST}:{api}/health", f"http://{HOST}:{platform}/",
-                   f"http://{HOST}:{client}/workspace/", f"http://{HOST}:{platform}/health"]
-        deadline = time.monotonic() + 360
-        while True:
+        # Vite redirects / to its configured base when served under a prefix.
+        home = wait_ready(f"http://{HOST}:{platform}/", processes, deadline)
+        wait_ready(f"http://{HOST}:{client}/workspace/", processes, deadline)
+        wait_ready(home.rstrip("/") + "/health", processes, deadline)
+        if check and home == f"http://{HOST}:{platform}/":
+            check_embed(home)
+        while not check:
             if any(p.poll() is not None for p in processes):
                 raise RuntimeError("A development server exited")
-            if pending:
-                if time.monotonic() > deadline:
-                    raise TimeoutError(pending)
-                try:
-                    with urlopen(pending[0], timeout=3) as response:
-                        if pending[0].endswith("/health") and json.load(response) != {"status": "OK"}:
-                            raise RuntimeError(f"Unexpected health response from {pending[0]}")
-                        if response.status == 200:
-                            print("OK", pending.pop(0), flush=True)
-                except (URLError, TimeoutError, ConnectionError):
-                    pass
-            elif check:
-                return
             time.sleep(1)
     except KeyboardInterrupt:
         pass
